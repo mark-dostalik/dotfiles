@@ -4,6 +4,18 @@
 # Run: ./defaults.sh
 # Some changes require logout/restart to take effect
 
+###############################################################################
+# Output helpers                                                              #
+###############################################################################
+
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  BOLD=$'\e[1m' DIM=$'\e[2m' GREEN=$'\e[32m' YELLOW=$'\e[33m' RESET=$'\e[0m'
+else
+  BOLD='' DIM='' GREEN='' YELLOW='' RESET=''
+fi
+MANUAL_STEPS=()
+manual() { MANUAL_STEPS+=("$1"); }
+
 # Ask for the administrator password upfront
 sudo -v
 
@@ -23,6 +35,13 @@ sudo nvram StartupMute=%01
 
 # Disable alert sound (e.g., Ctrl+C beep in terminal)
 defaults write -g com.apple.sound.beep.volume -float 0
+
+###############################################################################
+# Scrolling                                                                   #
+###############################################################################
+
+# Clicking in the scroll bar jumps to the spot that's clicked
+defaults write -g AppleScrollerPagingBehavior -bool true
 
 ###############################################################################
 # Dock                                                                        #
@@ -53,8 +72,31 @@ defaults write com.apple.dock wvous-bl-corner -int 1
 defaults write com.apple.dock wvous-br-corner -int 1
 
 ###############################################################################
+# Menu Bar                                                                    #
+###############################################################################
+
+# Hide Spotlight icon (legacy key + macOS 26+ status item key)
+defaults -currentHost write com.apple.Spotlight MenuItemHidden -int 1
+defaults write com.apple.Spotlight "NSStatusItem VisibleCC Item-0" -bool false
+
+# Show Bluetooth icon (18 = show, 24 = hide)
+defaults -currentHost write com.apple.controlcenter Bluetooth -int 18
+defaults write com.apple.controlcenter "NSStatusItem VisibleCC Bluetooth" -bool true
+
+# Hide Now Playing icon (8 = don't show)
+defaults -currentHost write com.apple.controlcenter NowPlaying -int 8
+defaults write com.apple.controlcenter "NSStatusItem VisibleCC NowPlaying" -bool false
+
+# Show battery percentage
+defaults -currentHost write com.apple.controlcenter BatteryShowPercentage -bool true
+defaults write com.apple.controlcenter BatteryShowPercentage -bool true
+
+###############################################################################
 # Finder                                                                      #
 ###############################################################################
+
+# Hide "Tags" section in sidebar
+defaults write com.apple.finder ShowRecentTags -bool false
 
 # Use column view by default (icnv=icon, Nlsv=list, clmv=column, glyv=gallery)
 defaults write com.apple.finder FXPreferredViewStyle -string "clmv"
@@ -77,6 +119,9 @@ defaults write com.apple.finder _FXSortFoldersFirst -bool true
 # New Finder windows show home directory
 defaults write com.apple.finder NewWindowTarget -string "PfHm"
 defaults write com.apple.finder NewWindowTargetPath -string "file://${HOME}/"
+
+# Recents, Shared, Movies and Pictures in the sidebar can't be set with defaults
+manual "Finder > Settings > Sidebar: uncheck Recents and Shared; check Movies and Pictures"
 
 ###############################################################################
 # Trackpad                                                                    #
@@ -122,22 +167,14 @@ defaults write -g InitialKeyRepeat -int 15
   /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:60:enabled bool false" ~/Library/Preferences/com.apple.symbolichotkeys.plist
 
 ###############################################################################
-# iTerm2                                                                      #
-###############################################################################
-
-# Load preferences from custom folder
-defaults write com.googlecode.iterm2 PrefsCustomFolder -string "~/.config/iterm2/settings"
-defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
-
-# Save preferences automatically
-defaults write com.googlecode.iterm2 NoSyncNeverRemindPrefsChangesLostForFile_selection -int 2
-
-###############################################################################
 # Hammerspoon                                                                 #
 ###############################################################################
 
 # Use XDG config directory
 defaults write org.hammerspoon.Hammerspoon MJConfigFile "~/.config/hammerspoon/init.lua"
+
+# Hide menu bar icon
+defaults write org.hammerspoon.Hammerspoon MJShowMenuIconKey -bool false
 
 ###############################################################################
 # PAM (Touch ID for sudo in tmux/screen)                                      #
@@ -164,13 +201,36 @@ sudo pmset -c displaysleep 0
 # Never start the screen saver (0 = disabled)
 defaults -currentHost write com.apple.screensaver idleTime -int 0
 
+# Require password immediately after sleep (no defaults key works for this anymore)
+manual "System Settings > Lock Screen: set \"Require password after screen saver begins or display is turned off\" to Immediately"
+
 ###############################################################################
 # Apply changes                                                               #
 ###############################################################################
 
 # Restart affected applications
-killall Dock
-killall Finder
-killall SystemUIServer
+for app in Dock Finder SystemUIServer ControlCenter Spotlight; do
+  killall "$app" 2>/dev/null
+done
 
-echo "Done. Some changes may require logout/restart to take effect."
+if killall Hammerspoon 2>/dev/null; then
+  open -a Hammerspoon
+else
+  manual "Start Hammerspoon (open -a Hammerspoon) and grant it Accessibility access"
+fi
+
+manual "Click the menu bar clock > Edit Widgets, and add the Calendar widget (Month or Up Next)"
+
+###############################################################################
+# Summary                                                                     #
+###############################################################################
+
+if ((${#MANUAL_STEPS[@]})); then
+  printf '\n%sManual steps%s\n' "$YELLOW$BOLD" "$RESET"
+  for i in "${!MANUAL_STEPS[@]}"; do
+    printf '  %s%d.%s %s\n' "$YELLOW" "$((i + 1))" "$RESET" "${MANUAL_STEPS[$i]}"
+  done
+fi
+
+printf '\n%sSome changes may require logout/restart to take effect.%s\n' "$DIM" "$RESET"
+printf '%s✓ Done%s\n' "$GREEN$BOLD" "$RESET"
