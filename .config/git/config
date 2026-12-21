@@ -1,3 +1,6 @@
+[user]
+  name = Mark Dostalík
+  email = mark.dostalik@gmail.com
 [alias]
   br = branch
   co = commit
@@ -7,9 +10,12 @@
   st = status
   sw = checkout  # tab-completion for switch doesn't work very well
   fixup = commit --fixup
+[branch]
+  sort = -committerdate
 [core]
   editor = nvim
 [diff]
+  algorithm = histogram
   colormoved = "default"
   colormovedws = "allow-indentation-change"
 [fetch]
@@ -23,9 +29,14 @@
   path = ~/work/.gitconfig
 [init]
   defaultBranch = main
+[merge]
+  conflictstyle = zdiff3
 [pager]
   branch = false
 [push]
   autoSetupRemote = true
 [rebase]
   autosquash = true
+  updateRefs = true
+[rerere]
+  enabled = true

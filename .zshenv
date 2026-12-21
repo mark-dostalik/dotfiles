@@ -6,3 +6,6 @@ export XDG_STATE_HOME="${HOME}/.local/state"
 
 export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
 export CLAUDE_CONFIG_DIR="${XDG_CONFIG_HOME}/claude"
+
+# Stop macOS from saving per-terminal zsh sessions (Terminal.app feature)
+export SHELL_SESSIONS_DISABLE=1

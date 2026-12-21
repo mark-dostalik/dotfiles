@@ -50,7 +50,6 @@ function zle-line-finish {
   echo -ne "\e[2 q"  # restore block cursor
 }
 zle -N zle-line-finish
-precmd_functions+=(zle-keymap-select)
 
 # Enable vim selections within quoted and bracketed strings
 autoload -Uz select-bracketed select-quoted
@@ -101,8 +100,8 @@ zle     -N            fzf-cd-widget
 bindkey -M vicmd '^e' fzf-cd-widget
 bindkey -M viins '^e' fzf-cd-widget
 
-FZF_DEFAULT_COMMAND='fd --type f --strip-cwd-prefix --hidden --follow --exclude .git'
-FZF_DEFAULT_OPTS="--tmux --reverse"
+export FZF_DEFAULT_COMMAND='fd --type f --strip-cwd-prefix --hidden --follow --exclude .git'
+export FZF_DEFAULT_OPTS="--reverse"
 
 # +------------+
 # | COMPLETION |
@@ -152,14 +151,11 @@ bindkey '^u' autosuggest-toggle
 HISTSIZE=10000
 HISTFILE="${ZDOTDIR}/.zsh_history"
 SAVEHIST=$HISTSIZE
-HISTDUP=erase
 
-setopt appendhistory
 setopt sharehistory
 setopt hist_ignore_space
 setopt hist_ignore_all_dups
 setopt hist_save_no_dups
-setopt hist_ignore_dups
 setopt hist_find_no_dups
 
 # +--------+
@@ -179,28 +175,24 @@ source "${ZDOTDIR}/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 # +---------+
 
 # Ring bell if a command took longer than 5 seconds
-if [[ -o interactive ]]; then
-  preexec() {
-    CMD_START_TIME=$EPOCHREALTIME
-  }
-  precmd() {
-    if [[ -n "$CMD_START_TIME" ]]; then
-      local duration
-      duration=$(printf "%.0f" "$(echo "($EPOCHREALTIME - $CMD_START_TIME)" | bc -l)")
-      if (( duration > 5 )); then
-        printf '\a'
-      fi
-    fi
-    unset CMD_START_TIME
-  }
-fi
+zmodload zsh/datetime
+autoload -Uz add-zsh-hook
+_bell_preexec() { CMD_START_TIME=$EPOCHREALTIME }
+_bell_precmd() {
+  if [[ -n "$CMD_START_TIME" ]] && (( EPOCHREALTIME - CMD_START_TIME > 5 )); then
+    printf '\a'
+  fi
+  unset CMD_START_TIME
+}
+add-zsh-hook preexec _bell_preexec
+add-zsh-hook precmd _bell_precmd
 
 # Set breakpoint function for Python debugging
 export PYTHONBREAKPOINT="IPython.core.debugger.set_trace"
 
-# +---------+
-# | HELPERS |
-# +---------+
+# +-----------+
+# | FUNCTIONS |
+# +-----------+
 
 source "${ZDOTDIR}/.functions"
 
@@ -208,4 +200,4 @@ source "${ZDOTDIR}/.functions"
 # | WORK |
 # +------+
 
-source "${ZDOTDIR}/.work"
+[[ -r "${ZDOTDIR}/.work" ]] && source "${ZDOTDIR}/.work"

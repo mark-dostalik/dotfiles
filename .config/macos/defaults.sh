@@ -177,7 +177,7 @@ defaults write org.hammerspoon.Hammerspoon MJConfigFile "~/.config/hammerspoon/i
 defaults write org.hammerspoon.Hammerspoon MJShowMenuIconKey -bool false
 
 ###############################################################################
-# PAM (Touch ID for sudo in tmux/screen)                                      #
+# PAM (Touch ID for sudo in Rex, whose shells run under a background server)  #
 ###############################################################################
 
 # Use sudo_local which survives macOS updates

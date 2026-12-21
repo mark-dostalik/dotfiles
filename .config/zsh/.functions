@@ -41,6 +41,37 @@ _wt_ctx() {
   session="$project/$slug"
 }
 
+# ID of the Rex session labelled $1, if any
+_rex_session_id() {
+  rex ls --json 2>/dev/null \
+    | jq -r --arg l "$1" '.sessions[] | select(.label == $l) | .session_id' | head -n1
+}
+
+# Show Rex session $1 (an ID) in the Rex app: REX_CLIENT, else the connected
+# app client showing the current session, else any connected app client
+_rex_select() {
+  local cur client
+  cur=$(rex session inspect --json 2>/dev/null | jq -r '.session_id // empty')
+  client=${REX_CLIENT:-$(rex client ls --json 2>/dev/null | jq -r --arg s "$cur" '
+    [.clients[] | select(.info.kind == "app" and .connection_state == "connected")]
+    | (map(select(.session_ids | index($s))) + .) | .[0].client_id // empty')}
+  if [[ -z "$client" ]]; then
+    _msg_warn "no Rex app connected; session is running but not shown"; return 0
+  fi
+  rex -C "$client" do session.select session_id="$1" >/dev/null \
+    || _msg_warn "could not show the session in the Rex app"
+}
+
+# Switch to the Rex session labelled $2, creating it in directory $1 if missing
+_rex_connect() {
+  local dir=$1 label=$2 sid
+  sid=$(_rex_session_id "$label")
+  if [[ -z "$sid" ]]; then
+    sid=$(rex new "$label" --cwd "$dir" --json | jq -r '.session_id') || return 1
+  fi
+  _rex_select "$sid"
+}
+
 # Default branch name, per origin/HEAD (gc points it at the remote's default)
 _wt_default() {
   local ref
@@ -78,19 +109,15 @@ gw() {
     fi
   fi
 
-  if [[ -n "$TMUX" ]]; then
-    tmux run-shell "sesh connect \"$dir\""
-  else
-    sesh connect "$dir"
-  fi
+  _rex_connect "$dir" "$session"
 }
 
-# Remove a git worktree + its branch, tmux session, and zoxide entry (confirm if dirty)
+# Remove a git worktree + its branch, Rex session, and zoxide entry (confirm if dirty)
 gr() {
   emulate -L zsh
   setopt local_options err_return
 
-  local root project branch slug dir session default reply force=""
+  local root project branch slug dir session default reply sid force=""
   _wt_ctx "${1:-}"
   default=$(_wt_default "$root")
 
@@ -113,21 +140,21 @@ gr() {
     force="--force"
   fi
 
-  # If attached to the session we're about to kill, move away first
-  if [[ -n "$TMUX" && "$(tmux display-message -p '#S')" == "$session" ]]; then
-    tmux switch-client -t "$project/${default//\//_}" 2>/dev/null \
-      || tmux switch-client -l 2>/dev/null || true
+  # If we're inside the session we're about to kill, show the default one first
+  sid=$(_rex_session_id "$session")
+  if [[ -n "$sid" && "$(rex session inspect --json 2>/dev/null | jq -r '.session_id')" == "$sid" ]]; then
+    _rex_connect "$root/${default//\//_}" "$project/${default//\//_}" || true
   fi
 
-  # Tear down: worktree (dir + submodules), local branch, zoxide entry, tmux session
+  # Tear down: worktree (dir + submodules), local branch, zoxide entry, Rex session
   git -C "$dir" submodule deinit --all --force 2>/dev/null || true
   git -C "$root" worktree remove $force "$dir" 2>/dev/null || rm -rf "$dir"
   git -C "$root" worktree prune
   git -C "$root" branch -D "$branch" >/dev/null 2>&1 \
     || _msg_warn "no local branch '$branch' to delete"
   zoxide remove "$dir" 2>/dev/null || true
-  if tmux has-session -t "$session" 2>/dev/null; then
-    tmux kill-session -t "$session"
+  if [[ -n "$sid" ]]; then
+    rex kill "$sid" >/dev/null || _msg_warn "could not end Rex session '$session'"
   fi
 }
 
