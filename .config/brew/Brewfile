@@ -15,8 +15,6 @@ brew "neovim"
 brew "node"
 brew "pam-reattach"
 brew "ripgrep"
-brew "sesh"
-brew "tmux"
 brew "uv"
 brew "watch"
 brew "wget"
@@ -31,8 +29,8 @@ brew "resvg"
 brew "sevenzip"
 
 # Casks
-cask "ghostty"
 cask "hammerspoon"
+cask "rex-app"
 
 # Fonts
 cask "font-hack-nerd-font"

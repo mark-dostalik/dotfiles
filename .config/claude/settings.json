@@ -1,38 +1,7 @@
 {
   "model": "opus[1m]",
   "hooks": {
-    "UserPromptSubmit": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tmux set-option -w -t $TMUX_PANE @claude_status processing"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tmux set-option -w -t $TMUX_PANE @claude_status idle"
-          }
-        ]
-      }
-    ],
     "PermissionRequest": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tmux set-option -w -t $TMUX_PANE @claude_status waiting"
-          }
-        ]
-      },
       {
         "matcher": "",
         "hooks": [
@@ -43,57 +12,13 @@
         ]
       }
     ],
-    "Elicitation": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tmux set-option -w -t $TMUX_PANE @claude_status waiting"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tmux set-option -w -t $TMUX_PANE @claude_status processing"
-          }
-        ]
-      }
-    ],
-    "ElicitationResult": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tmux set-option -w -t $TMUX_PANE @claude_status processing"
-          }
-        ]
-      }
-    ],
     "SessionStart": [
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "tmux set-option -w -t $TMUX_PANE @claude_status idle"
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tmux set-option -wu -t $TMUX_PANE @claude_status"
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
           }
         ]
       }
@@ -109,7 +34,7 @@
     "mode": "hold"
   },
   "skipDangerousModePermissionPrompt": true,
+  "theme": "dark",
   "editorMode": "vim",
-  "voiceEnabled": true,
-  "theme": "dark"
+  "voiceEnabled": true
 }
