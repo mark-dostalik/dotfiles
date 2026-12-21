@@ -10,6 +10,10 @@ end
 -- ctrl+a ctrl+a sends a literal ctrl+a to the program (tmux: bind C-a send-prefix)
 bind("ctrl+a", "pane.send_key", { key = "ctrl+a" })
 
+-- ctrl+[ sends a plain Escape. Rex otherwise encodes it as CSI u (ESC [91;5u),
+-- which zsh's vi mode reads as Esc followed by commands ending in `u` (undo)
+rex.bind("ctrl+[", "pane.send_key", { key = "escape" })
+
 ------------------------------------------------------------------------
 -- Tabs
 ------------------------------------------------------------------------
