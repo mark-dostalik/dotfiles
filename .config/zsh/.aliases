@@ -5,5 +5,6 @@ alias ipy="uv run ipython"
 alias ll="ls -al --icons --git --group-directories-first"
 alias ls="eza"
 alias lt="ll --tree"
+alias pi="pi --tui-mode regular"
 alias time="/usr/bin/time"
 alias vim='nvim'
