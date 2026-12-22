@@ -47,6 +47,37 @@ bind("shift+1", "pane.move_to_new_tab")
 bind("]", "pane.paste")
 bind("[", "pane.copy_mode.enter")
 
+-- ctrl+a y copies the focused pane's working directory to the clipboard.
+-- Uses the directory the shell reported (OSC 7), else the foreground
+-- process's cwd.
+local function url_decode(s)
+	return (s:gsub("%%(%x%x)", function(h)
+		return string.char(tonumber(h, 16))
+	end))
+end
+rex.action({
+	name = "copy_pwd",
+	title = "Copy Working Directory",
+	category = "Panes",
+	run = function(ctx)
+		local term = "com.superlogical.terminal"
+		local dir
+		local r = rex.block.call(term, "pwd", {})
+		if r and r.pwd then
+			dir = r.pwd:match("^file://[^/]*(/.*)$")
+			dir = dir and url_decode(dir) or r.pwd
+		else
+			local p = rex.block.call(term, "process", {})
+			dir = p and p.foreground and p.foreground.cwd
+		end
+		if not dir then
+			error("no working directory known for this pane")
+		end
+		rex.exec({ "/usr/bin/pbcopy" }, { stdin = dir })
+	end,
+})
+bind("y", "copy_pwd")
+
 -- The first press resizes and enters a "resize" mode where H/J/K/L keep
 -- resizing without the prefix. Escape, Enter or q leaves it.
 rex.mode("resize", { exclusive = true })
